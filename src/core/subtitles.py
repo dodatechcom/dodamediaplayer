@@ -1,15 +1,17 @@
 import os
 import re
 
-_SRT_TIMECODE = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{3})")
-_ASS_TIMECODE = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{2})")
+_SRT_TIMECODE = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})")
+_ASS_TIMECODE = re.compile(r"(\d{1,2}):(\d{2}):(\d{2})[,.](\d{1,3})")
 
 
 def _parse_srt_timecode(tc: str) -> int:
     m = _SRT_TIMECODE.match(tc.strip())
     if not m:
         return 0
-    h, mi, s, ms = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+    h, mi, s = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    raw_ms = m.group(4)
+    ms = int(raw_ms.ljust(3, "0")[:3])
     return h * 3600000 + mi * 60000 + s * 1000 + ms
 
 
@@ -17,7 +19,10 @@ def _parse_ass_timecode(tc: str) -> int:
     m = _ASS_TIMECODE.match(tc.strip())
     if not m:
         return 0
-    h, mi, s, cs = int(m.group(1)), int(m.group(2)), int(m.group(3)), int(m.group(4))
+    h, mi, s = int(m.group(1)), int(m.group(2)), int(m.group(3))
+    raw_cs = m.group(4)
+    # ASS timecode is centiseconds (hundredths of a second)
+    cs = int(raw_cs.ljust(2, "0")[:2])
     return h * 3600000 + mi * 60000 + s * 1000 + cs * 10
 
 
@@ -26,8 +31,14 @@ def _parse_srt(path: str) -> list[dict]:
         with open(path, encoding="utf-8-sig") as f:
             content = f.read()
     except UnicodeDecodeError:
-        with open(path, encoding="latin-1") as f:
-            content = f.read()
+        try:
+            with open(path, encoding="latin-1") as f:
+                content = f.read()
+        except OSError:
+            return []
+    except OSError:
+        return []
+
     cues = []
     blocks = re.split(r"\n\s*\n", content.strip())
     for block in blocks:
@@ -60,14 +71,36 @@ def _parse_ass(path: str) -> list[dict]:
         with open(path, encoding="utf-8-sig") as f:
             lines = f.readlines()
     except UnicodeDecodeError:
-        with open(path, encoding="latin-1") as f:
-            lines = f.readlines()
+        try:
+            with open(path, encoding="latin-1") as f:
+                lines = f.readlines()
+        except OSError:
+            return cues
+    except OSError:
+        return cues
 
+    # Find Format: line strictly inside [Events] section (BUG-SUB-01 fix)
+    in_events = False
     fmt_line = None
     for line in lines:
-        if line.startswith("Format:"):
-            fmt_line = line.strip()
+        stripped = line.strip()
+        if stripped.lower() == "[events]":
+            in_events = True
+            continue
+        elif stripped.startswith("[") and stripped.endswith("]"):
+            in_events = False
+        if in_events and stripped.startswith("Format:"):
+            fmt_line = stripped
             break
+
+    # Fallback if no [Events] section header exists
+    if not fmt_line:
+        for line in lines:
+            stripped = line.strip()
+            if stripped.startswith("Format:") and "Start" in stripped and "End" in stripped and "Text" in stripped:
+                fmt_line = stripped
+                break
+
     if not fmt_line:
         return cues
     fields = [f.strip() for f in fmt_line[7:].split(",")]
@@ -123,7 +156,7 @@ class SubtitleManager:
         ext = os.path.splitext(path)[1].lower()
         if ext == ".srt":
             cues = _parse_srt(path)
-        elif ext == ".ass":
+        elif ext in (".ass", ".ssa"):
             cues = _parse_ass(path)
         else:
             return False
@@ -135,10 +168,11 @@ class SubtitleManager:
 
     def scan_for_subtitles(self, media_path: str):
         self.clear()
-        if not media_path or media_path.startswith("http"):
+        if not media_path or media_path.lower().startswith(("http://", "https://", "rtmp://", "rtsp://", "mms://")):
             return
-        base = os.path.dirname(media_path)
-        stem = os.path.splitext(os.path.basename(media_path))[0]
+        abs_media = os.path.abspath(media_path)
+        base = os.path.dirname(abs_media)
+        stem = os.path.splitext(os.path.basename(abs_media))[0].lower()
         if not os.path.isdir(base):
             return
         try:
@@ -147,9 +181,12 @@ class SubtitleManager:
                 if not os.path.isfile(fpath):
                     continue
                 fstem, fext = os.path.splitext(f)
-                if fstem == stem and fext.lower() in (".srt", ".ass"):
-                    self.add_file(fpath)
-        except PermissionError:
+                fext_lower = fext.lower()
+                if fext_lower in (".srt", ".ass", ".ssa"):
+                    fstem_lower = fstem.lower()
+                    if fstem_lower == stem or fstem_lower.startswith(stem + ".") or fstem_lower.startswith(stem + "_"):
+                        self.add_file(fpath)
+        except (PermissionError, OSError):
             pass
 
     @property
@@ -161,11 +198,14 @@ class SubtitleManager:
         return self._active
 
     @active_index.setter
-    def active_index(self, idx: int):
-        if idx < -1 or idx >= len(self._tracks):
+    def active_index(self, idx):
+        if not isinstance(idx, int):
             self._active = -1
-        else:
+            return
+        if -1 <= idx < len(self._tracks):
             self._active = idx
+        else:
+            self._active = -1
 
     @property
     def has_subtitles(self) -> bool:

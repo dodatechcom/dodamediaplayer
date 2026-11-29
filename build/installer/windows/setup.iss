@@ -2,9 +2,9 @@
 ; Requires Inno Setup 6+ (https://jrsoftware.org/isinfo.php)
 
 #define MyAppName "Doda Media Player"
-#define MyAppVersion "0.1.1"
-#define MyAppPublisher "DodaMediaPlayer"
-#define MyAppURL "https://github.com/doda/media-player"
+#define MyAppVersion "2.0.0"
+#define MyAppPublisher "DodaTech"
+#define MyAppURL "https://github.com/dodatechcom/dodamediaplayer"
 #define MyAppExeName "doda-player.exe"
 
 [Setup]
@@ -16,8 +16,9 @@ AppPublisherURL={#MyAppURL}
 DefaultDirName={autopf}\{#MyAppName}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
-OutputDir=..\..\
-OutputBaseFilename=DodaMediaPlayer-{#MyAppVersion}-Setup
+OutputDir=..\..\..\dist
+OutputBaseFilename=DodaMediaPlayer-Setup-v{#MyAppVersion}
+SetupIconFile=icon.ico
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
@@ -41,4 +42,4 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{userappdata}\doda-player"""
+Filename: "{cmd}"; Parameters: "/c rmdir /s /q ""{userprofile}\.config\doda-player"""

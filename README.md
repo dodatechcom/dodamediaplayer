@@ -1,12 +1,20 @@
 # Doda Media Player
 
-A cross-platform media player built with Python, PyQt6, QML, and Qt Multimedia (FFmpeg backend).
+A modern, distraction-free media player built with Python, PyQt6, QML, and Qt Multimedia (FFmpeg backend) — featuring **207+ supported formats**, **35,000+ Live Radio stations**, **IPTV Live TV**, **ad-free YouTube streaming**, **16 real-time FFT visualizers**, **10-band equalizer**, and **one-click stream recording**.
+
+![Doda Media Player Features](https://dodatech.com/images/dodamediaplayer/doda-media-player-features.webp)
+
+## Comparison vs VLC Media Player
+
+![Doda Media Player vs VLC Media Player](https://dodatech.com/images/dodamediaplayer/comparison-of-doda-media-player-with-vlc.webp)
 
 ## Features
 
-- **Playback**: Video/audio files (MP4, MKV, AVI, MOV, MP3, WAV, FLAC, etc.) and YouTube/URL streams via yt-dlp (ad-free — bypasses YouTube's web player entirely)
+- **207+ Media Formats & Windows File Association Manager**: Video (79), Audio/Lossless/Chiptunes (88), Playlists & Disc Images (20), and Subtitles/Lyrics (20). Includes a searchable File Association manager in **Settings (`Ctrl+T`)** with category pills and batch toggles (`Select All`, `Deselect All`, `Video Only`, `Audio Only`).
+- **35,000+ Live Radio & IPTV Live TV**: Browse global internet radio stations by genre (`Top`, `Pop`, `Rock`, `Jazz`, `Classical`, `News`) or keyword search, plus IPTV Live TV channels and ⭐ Saved favorites.
+- **Ad-Free YouTube & URL Streaming**: Paste any YouTube or media URL (`Ctrl+U`) via `yt-dlp` — choose **Stream**, **Download MP4**, or **Download MP3** with live progress.
+- **Live Stream Recording (`Ctrl+R`)**: Record live radio, IPTV, or playing streams directly to disk.
 - **Dark theme** with auto-hiding controls during playback
-- **URL download** — After resolving a YouTube/URL, choose Stream, Download MP4, or Download MP3 (audio-only). Progress bar, auto-saves to `~/Videos/DodaPlayer` / `~/Music/DodaPlayer`. Download button appears in top bar and context menu during streaming
 - **Subtitles** — SRT and ASS support, auto-detected alongside media files, CC button in bottom bar, Y shortcut. Sync adjustment with `+`/`-` keys.
 - **Video Filters** — Brightness, Contrast, and Saturation controls (accessed from the View menu).
 - **A-B Repeat** — Loop a specific segment by setting A and B points with the `A` key.
@@ -141,9 +149,14 @@ Play/Pause, Mute, Previous (P), Next (N), Open File, Fullscreen (F), Visualizer 
 
 ## Run
 
-```bash
-.venv/bin/python -c "import sys; sys.path.insert(0, '.'); from src.main import main; main()"
-```
+- **On Windows**:
+  ```powershell
+  .\.venv-win\Scripts\python src\main.py
+  ```
+- **On Linux**:
+  ```bash
+  ./.venv/bin/python src/main.py
+  ```
 
 ## Project Structure
 
@@ -169,14 +182,14 @@ DodaMediaPlayer/
 
 ## Install from Release
 
-Download from the [releases page](https://github.com/dodatechcom/dodamediaplayer/releases):
+Download the latest **Windows Edition (`v2.0.2`)** from [dodatech.com/software/dodamediaplayer](https://dodatech.com/software/dodamediaplayer/) or the [releases page](https://github.com/dodatechcom/dodamediaplayer/releases):
 
-| Platform | Format | Command |
-|----------|--------|---------|
-| **Linux** | `.deb` | `sudo dpkg -i doda-media-player_*.deb` |
-| **Linux** | `.AppImage` | `chmod +x *.AppImage && ./DodaMediaPlayer-*.AppImage` |
-| **Windows** | `.exe` | Run the Inno Setup installer |
-| **macOS** | `.dmg` | Mount and drag to Applications |
+| Platform | Format | Notes |
+|----------|--------|-------|
+| **Windows (10/11 64-bit)** | `DodaMediaPlayer-Setup-v2.0.2.exe` | NSIS Installer (Start Menu, Desktop shortcut & File Associations) |
+| **Windows (10/11 64-bit)** | `DodaMediaPlayer-v2.0.2-windows-x64-portable.zip` | Portable ZIP — extract and run anywhere |
+
+*(Linux `.deb`/`.AppImage` and macOS `.dmg` builds are planned for upcoming releases.)*
 
 ## Build from Source
 
@@ -200,6 +213,5 @@ bash build/installer/linux/build-deb.sh
 ### Developer Run
 
 ```bash
-.venv/bin/python -c "import sys; sys.path.insert(0, '.'); from src.main import main; main()"
-```
+python src/main.py
 ```

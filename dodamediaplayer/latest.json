@@ -1,0 +1,12 @@
+{
+  "version": "2.0.2",
+  "releaseDate": "2026-11-29",
+  "downloadUrl": "https://download.dodatech.com/dodamediaplayer/releases/windows/DodaMediaPlayer-Setup-v2.0.2.exe",
+  "platforms": {
+    "windows": {
+      "installer": "https://download.dodatech.com/dodamediaplayer/releases/windows/DodaMediaPlayer-Setup-v2.0.2.exe",
+      "portable": "https://download.dodatech.com/dodamediaplayer/releases/windows/DodaMediaPlayer-v2.0.2-windows-x64-portable.zip"
+    }
+  },
+  "notes": "Doda Media Player v2.0.2 Update:\n• Clean Light Dialogs: Bright, high-contrast Settings, Updates, and About windows\n• Window Icon & Version Badge: Crisp titlebar icon and v2.0.2 version badge in top bar\n• Empty Initial Playback State: Starts cleanly without pre-selecting a radio station\n• Help & Docs Links: Direct Help & Docs link in sidebar and updated Menu -> Documentation URL\n• Single-Instance Upgrade: Automatically closes any running player instance before updating\n• Universal 207+ Format Support, 35,000+ Live Radio & IPTV, 10-Band EQ & 16 Visualizers"
+}

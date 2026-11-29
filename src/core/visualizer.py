@@ -13,21 +13,27 @@ class AudioVisualizer:
         self._cache = []
         self._cache_ready = False
         self._lock = threading.Lock()
+        self._generation = 0
 
     def load_file(self, path: str, callback=None):
-        self.clear()
-        threading.Thread(target=self._build_for_file, args=(path, callback), daemon=True).start()
+        with self._lock:
+            self._generation += 1
+            gen = self._generation
+            self._samples = None
+            self._cache = []
+            self._cache_ready = False
+        threading.Thread(target=self._build_for_file, args=(path, gen, callback), daemon=True).start()
 
-    def _build_for_file(self, path: str, callback=None):
+    def _build_for_file(self, path: str, gen: int, callback=None):
+        container = None
         try:
             import av
             av.logging.set_level(av.logging.ERROR)
-            container = av.open(path, metadata_encoding="latin-1", metadata_errors="ignore")
+            container = av.open(path)
             audio_stream = next(
                 (s for s in container.streams if s.type == "audio"), None
             )
             if audio_stream is None:
-                container.close()
                 return
             resampler = av.AudioResampler("s16", "mono", SAMPLE_RATE)
             raw_chunks = []
@@ -38,10 +44,22 @@ class AudioVisualizer:
                     for out in resampler.resample(frame):
                         if out and out.planes:
                             raw_chunks.append(bytes(memoryview(out.planes[0])))
-            container.close()
+            # Flush resampler
+            for out in resampler.resample(None):
+                if out and out.planes:
+                    raw_chunks.append(bytes(memoryview(out.planes[0])))
+
             if not raw_chunks:
                 return
+
+            with self._lock:
+                if gen != self._generation:
+                    return
+
             raw = b"".join(raw_chunks)
+            # Ensure even byte count for int16 buffer
+            if len(raw) % 2 != 0:
+                raw = raw[:len(raw) - 1]
             samples = np.frombuffer(raw, dtype=np.int16).astype(np.float32)
             hanning = np.hanning(WINDOW_SIZE)
             half = WINDOW_SIZE // 2 + 1
@@ -72,18 +90,31 @@ class AudioVisualizer:
             local_cache = list(zip(pos_ms_arr.tolist(), bars_out.tolist()))
 
             with self._lock:
+                if gen != self._generation:
+                    return
                 self._samples = samples
                 self._cache = local_cache
                 self._cache_ready = True
             if callback:
                 callback()
         except Exception:
-            self.clear()
+            with self._lock:
+                if gen == self._generation:
+                    self._samples = None
+                    self._cache = []
+                    self._cache_ready = False
             if callback:
                 callback()
+        finally:
+            if container is not None:
+                try:
+                    container.close()
+                except Exception:
+                    pass
 
     def clear(self):
         with self._lock:
+            self._generation += 1
             self._samples = None
             self._cache = []
             self._cache_ready = False
@@ -104,4 +135,4 @@ class AudioVisualizer:
                     lo = mid
                 else:
                     hi = mid - 1
-            return self._cache[lo][1]
+            return list(self._cache[lo][1])

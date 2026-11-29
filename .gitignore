@@ -1,24 +1,28 @@
-# Python
-__pycache__/
-*.pyc
-*.pyo
+# Python & Virtual Environments
 .venv/
+.venv-win/
 venv/
-*.egg-info/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Build & Distribution Artifacts
 dist/
-build/**/Output/
 build/doda-player/
+tools/
+dodamediaplayer/releases/
+*.exe
+*.zip
+*.deb
+*.AppImage
+*.dmg
+*.log
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Config
-config.json
-*.local.conf
+# Local Scratch / Generated Banner Images (hosted on dodatech.com)
+doda-media-player-feaures.png
+comparison-of-doda-media-player-with-vlc.png
+doda-media-player-features.webp
+comparison-of-doda-media-player-with-vlc.webp
+crash.log
+*.backup

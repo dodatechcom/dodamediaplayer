@@ -4,12 +4,14 @@ import os, sys, glob, shutil
 block_cipher = None
 
 datas = []
-# QML files
-for f in glob.glob("src/ui/*.qml"):
-    datas.append((f, "ui"))
-# SVG icons
-for f in glob.glob("src/ui/icons/*.svg"):
-    datas.append((f, "ui/icons"))
+# Include the entire src/ui directory (QML files, SVG icons, assets/fluent3d, PNG/JPG images)
+for root, dirs, files in os.walk("src/ui"):
+    for f in files:
+        if f.endswith(".backup"):
+            continue
+        full_path = os.path.join(root, f)
+        rel_dir = os.path.relpath(root, "src")
+        datas.append((full_path, rel_dir))
 
 # Collect required Qt QML imports and FFmpeg DLLs
 try:
@@ -78,6 +80,10 @@ a = Analysis(
         "src.core.visualizer",
         "src.core.subtitles",
         "src.core.config",
+        "src.core.streams",
+        "src.core.recorder",
+        "src.core.associations",
+        "src.core.i18n",
         "av",
         "av.codec",
         "av.container",
@@ -96,6 +102,20 @@ a = Analysis(
         "distutils",
         "setuptools",
         "pip",
+        "unittest",
+        "pydoc",
+        "doctest",
+        "test",
+        "PyQt6.QtQuick3D",
+        "PyQt6.QtPdf",
+        "PyQt6.QtSql",
+        "PyQt6.QtSensors",
+        "PyQt6.QtPositioning",
+        "PyQt6.QtBluetooth",
+        "PyQt6.QtNfc",
+        "PyQt6.QtWebEngine",
+        "PyQt6.QtPrintSupport",
+        "PyQt6.QtHelp",
     ],
     win_no_prefer_redirects=False,
     win_private_assemblies=False,
@@ -111,6 +131,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="doda-player",
+    icon="build/installer/windows/icon.ico",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -125,11 +146,51 @@ exe = EXE(
     entitlements_file=None,
 )
 
+# Filter out bloated and unused binaries (QtQuick3D, unused styles, software OpenGL)
+BLOCKED_BINARIES = {
+    # Unused 3D game engines and physics (~18 MB)
+    "Qt6Quick3DRuntimeRender.dll",
+    "Qt6Quick3DPhysics.dll",
+    "Qt6Quick3DParticles.dll",
+    "Qt6Quick3D.dll",
+    "Qt6Quick3DGlslParser.dll",
+    "Qt6Quick3DAssetImport.dll",
+    "Qt6Quick3DAssetUtils.dll",
+    "Qt6Quick3DSpatialAudio.dll",
+    "Qt6ShaderTools.dll",
+    # Unused style engines (Note: Basic is required as fallback by Fusion/Windows styles!)
+    "Qt6QuickControls2Imagine.dll",
+    "Qt6QuickControls2FluentWinUI3.dll",
+    "Qt6QuickControls2Material.dll",
+    "Qt6QuickControls2Universal.dll",
+    # Mesa software OpenGL fallback (~20 MB)
+    "opengl32sw.dll",
+}
+
+filtered_binaries = []
+for item in a.binaries:
+    name = os.path.basename(item[0])
+    if name in BLOCKED_BINARIES:
+        continue
+    if name.lower().startswith("qt6quick3d") or name.lower().startswith("qt6pdf"):
+        continue
+    filtered_binaries.append(item)
+
+# Filter out Qt internal translation files and unused QML data (~9 MB)
+filtered_datas = []
+for item in a.datas:
+    dest = item[1].replace("\\", "/")
+    if "PyQt6/Qt6/translations" in dest or "translations/" in dest:
+        continue
+    if "QtQuick3D" in dest or "QtPdf" in dest or "QtQuick/Scene3D" in dest or "QtQuick/Pdf" in dest:
+        continue
+    filtered_datas.append(item)
+
 coll = COLLECT(
     exe,
-    a.binaries,
+    filtered_binaries,
     a.zipfiles,
-    a.datas,
+    filtered_datas,
     strip=False,
     upx=True,
     upx_exclude=[],
@@ -148,8 +209,8 @@ if sys.platform == "darwin":
         info_plist={
             "CFBundleDisplayName": "Doda Media Player",
             "CFBundleName": "DodaMediaPlayer",
-            "CFBundleVersion": "0.1.1",
-            "CFBundleShortVersionString": "0.1.1",
+            "CFBundleVersion": "2.0.2",
+            "CFBundleShortVersionString": "2.0.2",
             "NSHighResolutionCapable": True,
         },
     )
