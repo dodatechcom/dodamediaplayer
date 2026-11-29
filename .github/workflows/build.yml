@@ -27,27 +27,27 @@ jobs:
           QT_QPA_PLATFORM: offscreen
       - name: Build with PyInstaller
         run: pyinstaller doda-player.spec
-      - name: Install Inno Setup
+      - name: Install NSIS
         run: |
-          choco install innosetup --no-progress -y
-          echo "ISCC_DIR=C:\Program Files (x86)\Inno Setup 6" >> $env:GITHUB_ENV
-      - name: Build Inno Setup installer
+          choco install nsis --no-progress -y
+      - name: Build NSIS installer & Portable ZIP
         run: |
-          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
-          if (-not (Test-Path $iscc)) {
-            $iscc = "${env:ProgramFiles}\Inno Setup 6\ISCC.exe"
+          New-Item -ItemType Directory -Path dodamediaplayer/releases/windows -Force
+          $makensis = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (-not (Test-Path $makensis)) {
+            $makensis = "${env:ProgramFiles}\NSIS\makensis.exe"
           }
-          if (Test-Path $iscc) {
-            & $iscc build/installer/windows/setup.iss
-          } else {
-            Write-Warning "Inno Setup not found, skipping installer"
-            New-Item -ItemType Directory -Path build/installer/windows/Output -Force
-            Compress-Archive -Path dist/doda-player/* -DestinationPath build/installer/windows/Output/DodaMediaPlayer-0.1.1-Portable.zip
+          if (-not (Test-Path $makensis)) {
+            $makensis = "makensis.exe"
           }
+          & $makensis build/installer/windows/installer.nsi
+          $ver = "${{ github.ref_name }}".TrimStart("v")
+          if (-not $ver) { $ver = "2.0.2" }
+          Compress-Archive -Path dist/doda-player/* -DestinationPath "dodamediaplayer/releases/windows/DodaMediaPlayer-v$ver-windows-x64-portable.zip" -Force
       - uses: actions/upload-artifact@v4
         with:
           name: DodaMediaPlayer-Windows
-          path: build/installer/windows/Output/*
+          path: dodamediaplayer/releases/windows/*
 
   build-linux:
     runs-on: ubuntu-latest
