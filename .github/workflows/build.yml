@@ -49,61 +49,8 @@ jobs:
           name: DodaMediaPlayer-Windows
           path: dodamediaplayer/releases/windows/*
 
-  build-linux:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install system deps
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y \
-            libgl1-mesa-dev libegl1-mesa-dev \
-            libxkbcommon-x11-0 libxcb-cursor0 \
-            libfuse2 desktop-file-utils wget
-      - name: Install Python deps
-        run: |
-          pip install -r requirements.txt
-          pip install pyinstaller yt-dlp
-      - name: Generate icons
-        run: QT_QPA_PLATFORM=offscreen python build/generate_icons.py
-      - name: Build with PyInstaller
-        run: pyinstaller doda-player.spec
-      - name: Build AppImage
-        run: bash build/installer/linux/appimage.sh
-      - name: Build .deb package
-        run: bash build/installer/linux/build-deb.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DodaMediaPlayer-Linux
-          path: build/installer/linux/Output/*
-
-  build-macos:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - name: Install deps
-        run: |
-          pip install -r requirements.txt
-          pip install pyinstaller yt-dlp
-      - name: Generate icons + icns
-        run: QT_QPA_PLATFORM=offscreen python build/generate_icons.py
-      - name: Build with PyInstaller
-        run: pyinstaller doda-player.spec
-      - name: Create DMG
-        run: bash build/installer/macos/create-dmg.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: DodaMediaPlayer-macOS
-          path: build/installer/macos/Output/*
-
   release:
-    needs: [build-windows, build-linux, build-macos]
+    needs: [build-windows]
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
     steps:
@@ -114,6 +61,3 @@ jobs:
           files: |
             DodaMediaPlayer-Windows/*.exe
             DodaMediaPlayer-Windows/*.zip
-            DodaMediaPlayer-Linux/*.AppImage
-            DodaMediaPlayer-Linux/*.deb
-            DodaMediaPlayer-macOS/*.dmg
