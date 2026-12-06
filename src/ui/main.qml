@@ -12,7 +12,15 @@ ApplicationWindow {
     height: 720
     minimumWidth: 800
     minimumHeight: 520
-    title: (app && app.currentTitle && app.currentTitle.length > 0) ? (app.currentTitle + " - Doda Media Player v" + app.appVersion) : ("Doda Media Player v" + (app ? app.appVersion : "2.0.2"))
+    title: {
+        var baseTitle = (app && app.currentTitle && app.currentTitle.length > 0) ? app.currentTitle : "";
+        var liveSong = (app && app.streamSongTitle && app.streamSongTitle.length > 0) ? app.streamSongTitle : "";
+        var fullTitle = liveSong.length > 0 ? (baseTitle.length > 0 ? (liveSong + " • " + baseTitle) : liveSong) : baseTitle;
+        var ver = "Doda Media Player v" + (app ? app.appVersion : "2.0.2");
+        if (fullTitle.length === 0) return ver;
+        var prefix = (app && app.playbackState === 1) ? "▶ " : "";
+        return prefix + fullTitle + " - " + ver;
+    }
     color: "#080d19"
 
     property bool isRightPanelOpen: true
@@ -594,7 +602,7 @@ ApplicationWindow {
                     onClicked: updateDialog.open()
                 }
                 NavItem {
-                    icon: "assets/fluent3d/nav_about.png"
+                    icon: "icons/help.svg"
                     label: t("help", "Help & Docs")
                     active: false
                     onClicked: Qt.openUrlExternally("https://dodatech.com/docs/dodamediaplayer/")
@@ -2619,6 +2627,7 @@ ApplicationWindow {
             MenuItem { text: t("open_file", "Open File...") + "         O"; onTriggered: if (app) app.openFile() }
             MenuItem { text: t("open_url", "Open URL...") + "         Ctrl+U"; onTriggered: openUrlDialog.open() }
             MenuItem { text: t("free_streams", "Free Streams (Radio & TV)...") + "  L"; onTriggered: { isRightPanelOpen = true; activeNav = "radio" } }
+            MenuItem { text: t("new_playlist", "New Playlist..."); onTriggered: { if (app) app.createNewPlaylist(); isRightPanelOpen = true; activeNav = "playlists" } }
             MenuItem { text: t("add_playlist", "Add to Playlist..."); onTriggered: if (app) app.playlistAddFile() }
             MenuSeparator {}
             MenuItem { text: t("save_playlist", "Save Playlist"); onTriggered: if (app) app.savePlaylist() }

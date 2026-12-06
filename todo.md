@@ -18,3 +18,18 @@
 - **Scheduled IPTV DVR & One-Click Stream Saving:** Scheduled recording for live IPTV/radio feeds and streamlined MP4/MP3 offline saving.
 - **Offline AI Features:** Local speech-to-text auto-subtitles (Whisper), subtitle translation, and real-time vocal isolation / karaoke mode.
 - **Casting & Cross-Device Sync:** Chromecast / DLNA / Smart TV casting with subtitle support.
+
+---
+
+## 4. Recommended PyPI Packages for Next Version (`v2.1+`)
+
+### Lightweight Core Upgrades (Minimal Bundle Impact)
+- **`pysubs2`** (`https://pypi.org/project/pysubs2/`): Full subtitle parser/editor supporting SRT, ASS, SSA, WebVTT, MicroDVD, MPL2, TTML, and SAMI with built-in millisecond time-shifting.
+- **`syncedlyrics`** (`https://pypi.org/project/syncedlyrics/`): Auto-fetch time-synchronized `.lrc` lyrics for currently playing songs and radio tracks.
+- **`pychromecast`** (`https://pypi.org/project/pychromecast/`): Discover and cast local/stream media to Chromecast, Google TV, and Android TV devices.
+- **`mutagen`** *(already bundled via `yt-dlp`)*: Full audio tag & embedded album art extraction for Music Library indexing.
+- **`pypresence`** (`https://pypi.org/project/pypresence/`): Optional Discord Rich Presence (*"Now Playing on Doda Media Player"*).
+
+### Heavyweight AI Packages (Optional Add-ons / Pro Tier)
+- **`faster-whisper`** (`https://pypi.org/project/faster-whisper/`): Offline AI auto-subtitle generation (4x faster Whisper via CTranslate2) for videos without subtitles.
+- **`audio-separator`** (`https://pypi.org/project/audio-separator/`): AI vocal remover / karaoke mode (separates vocals and instrumentals).

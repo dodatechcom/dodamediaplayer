@@ -12,7 +12,7 @@ import time
 
 from PyQt6.QtCore import QObject, pyqtSlot, pyqtSignal, pyqtProperty, QUrl, QProcess, QTimer
 from PyQt6.QtGui import QDesktopServices
-from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput
+from PyQt6.QtMultimedia import QMediaPlayer, QAudioOutput, QMediaMetaData
 from PyQt6.QtWidgets import QFileDialog, QInputDialog, QMessageBox, QProgressDialog
 
 from src.core.playlist import Playlist
@@ -90,9 +90,12 @@ def _resolve_url(url):
         return url
     ytdlp = _find_ytdlp()
     try:
+        kwargs = {"capture_output": True, "text": True, "timeout": 30}
+        if sys.platform == "win32":
+            kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
         result = subprocess.run(
             [ytdlp, "-g", "--format", "best[height<=1080]", url],
-            capture_output=True, text=True, timeout=30,
+            **kwargs,
         )
         if result.returncode == 0:
             direct = result.stdout.strip().split("\n")[0]
@@ -114,6 +117,7 @@ class AppController(QObject):
     statsEnabledChanged = pyqtSignal()
     statsDataChanged = pyqtSignal()
     currentUrlChanged = pyqtSignal()
+    streamMetadataChanged = pyqtSignal()
     playbackStateChanged = pyqtSignal(int)
     positionChanged = pyqtSignal(int)
     durationChanged = pyqtSignal(int)
@@ -159,6 +163,7 @@ class AppController(QObject):
         self._subtitle_delay = 0
         self._current_url = ""
         self._current_title = ""
+        self._stream_song_title = ""
         self._current_artist = "Happy Music Band"
         self._current_genre = "Pop"
         self._current_country = "France"
@@ -206,6 +211,7 @@ class AppController(QObject):
         player.durationChanged.connect(self._on_duration_changed)
         player.errorOccurred.connect(self._on_error)
         player.sourceChanged.connect(self.sourceChanged.emit)
+        player.metaDataChanged.connect(self._on_metadata_changed)
 
         try:
             from PyQt6.QtMultimedia import QMediaDevices
@@ -261,6 +267,27 @@ class AppController(QObject):
         err_val = error.value if hasattr(error, "value") else int(error)
         self.errorOccurred.emit(err_val, str(error_string))
 
+    def _on_metadata_changed(self):
+        if not self._player or not self._current_url:
+            return
+        md = self._player.metaData()
+        title = str(md.value(QMediaMetaData.Key.Title) or "").strip()
+        artist = str(
+            md.value(QMediaMetaData.Key.ContributingArtist)
+            or md.value(QMediaMetaData.Key.Author)
+            or md.value(QMediaMetaData.Key.LeadPerformer)
+            or ""
+        ).strip()
+        if artist and title and artist.lower() not in title.lower():
+            song = f"{artist} - {title}"
+        else:
+            song = title
+        if not song or song == self._current_title or song == self._current_url:
+            return
+        if song != self._stream_song_title:
+            self._stream_song_title = song
+            self.streamMetadataChanged.emit()
+
     def _play(self, path):
         if not path:
             return
@@ -268,6 +295,9 @@ class AppController(QObject):
         self._ab_repeat_b = -1
         self._current_url = path if path.startswith("http") else ""
         self._current_title = os.path.basename(path)
+        if self._stream_song_title:
+            self._stream_song_title = ""
+            self.streamMetadataChanged.emit()
         self._is_audio_source = not self._is_real_video(path)
         self._current_artist = "Local File"
         self._current_genre = "Audio" if self._is_audio_source else "Video"
@@ -753,6 +783,9 @@ class AppController(QObject):
             return
         self._current_url = url
         self._current_title = name if name else url.rsplit("/", 1)[-1]
+        if self._stream_song_title:
+            self._stream_song_title = ""
+            self.streamMetadataChanged.emit()
         
         # Look up stream metadata
         found = None
@@ -854,6 +887,10 @@ class AppController(QObject):
     @pyqtProperty(str, notify=fileOpened)
     def currentTitle(self):
         return self._current_title or (self._current_url.rsplit("/", 1)[-1] if self._current_url else "")
+
+    @pyqtProperty(str, notify=streamMetadataChanged)
+    def streamSongTitle(self):
+        return self._stream_song_title
 
     @pyqtProperty(str, notify=fileOpened)
     def currentArtist(self):
@@ -1396,6 +1433,18 @@ class AppController(QObject):
         self.fileOpened.emit(url)
 
     @pyqtSlot()
+    def createNewPlaylist(self):
+        self._playlist.clear()
+        paths, _ = QFileDialog.getOpenFileNames(
+            None, "Select Files for New Playlist", "",
+            MEDIA_FILE_FILTER
+        )
+        if paths:
+            for p in paths:
+                self._playlist.add(p)
+            self._play_index(0)
+
+    @pyqtSlot()
     def playlistAddFile(self):
         path, _ = QFileDialog.getOpenFileName(
             None, "Add to Playlist", "",
@@ -1554,6 +1603,9 @@ class AppController(QObject):
             self.currentUrlChanged.emit()
         self._current_title = ""
         self._current_artist = ""
+        if self._stream_song_title:
+            self._stream_song_title = ""
+            self.streamMetadataChanged.emit()
         self._current_genre = ""
         self._current_logo = ""
         self._album_art_path = ""
